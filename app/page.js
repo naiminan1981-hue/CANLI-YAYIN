@@ -1,9 +1,6 @@
 'use client';
 import { useState } from 'react';
-import {
-  LiveKitRoom,
-  VideoConference,
-} from '@livekit/components-react';
+import { LiveKitRoom, VideoConference } from '@livekit/components-react';
 
 export default function Home() {
   const [username, setUsername] = useState('');
@@ -32,7 +29,7 @@ export default function Home() {
       const data = await res.json();
       
       if (!res.ok || !data.token) {
-        alert('Sunucu Hatası: ' + (data.error || 'Token alınamadı. Vercel API Key ayarlarını kontrol edin.'));
+        alert('Sunucu Hatası: ' + (data.error || 'Token alınamadı.'));
         setLoading(false);
         return;
       }
@@ -48,7 +45,6 @@ export default function Home() {
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', padding: '20px' }}>
         <form onSubmit={joinRoom} style={{ background: '#1e1e1e', padding: '30px', borderRadius: '12px', width: '100%', maxWidth: '400px', display: 'flex', flexDirection: 'column', gap: '15px' }}>
           <h2 style={{ margin: 0, textAlign: 'center' }}>Canlı Yayına Katıl</h2>
-          
           <input
             type="text"
             placeholder="Adınız / Takma Adınız"
@@ -56,7 +52,6 @@ export default function Home() {
             onChange={(e) => setUsername(e.target.value)}
             style={{ padding: '12px', borderRadius: '8px', border: '1px solid #333', background: '#2a2a2a', color: '#fff' }}
           />
-
           <select
             value={role}
             onChange={(e) => setRole(e.target.value)}
@@ -65,7 +60,6 @@ export default function Home() {
             <option value="viewer">İzleyici Olarak Katıl (Telefon / PC)</option>
             <option value="host">Yayıncı Olarak Katıl (PC Ekran Paylaşımı)</option>
           </select>
-
           {role === 'host' && (
             <input
               type="password"
@@ -75,7 +69,6 @@ export default function Home() {
               style={{ padding: '12px', borderRadius: '8px', border: '1px solid #333', background: '#2a2a2a', color: '#fff' }}
             />
           )}
-
           <button type="submit" disabled={loading} style={{ padding: '12px', borderRadius: '8px', border: 'none', background: '#0070f3', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}>
             {loading ? 'Bağlanılıyor...' : 'Odaya Gir'}
           </button>
@@ -88,12 +81,15 @@ export default function Home() {
     <div style={{ height: '100vh', width: '100vw' }}>
       <LiveKitRoom
         video={false}
-        audio={role === 'host'}
+        audio={false}
         token={token}
-        serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_URL}
+        serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_URL.trim()}
         data-lk-theme="default"
         style={{ height: '100%' }}
-        onDisconnected={() => setToken('')}
+        onError={(err) => {
+          alert('LIVEKIT BAĞLANTI HATASI: ' + err.message);
+          setToken('');
+        }}
       >
         <VideoConference />
       </LiveKitRoom>
