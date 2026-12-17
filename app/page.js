@@ -10,6 +10,7 @@ export default function Home() {
   const [role, setRole] = useState('viewer');
   const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const joinRoom = async (e) => {
     e.preventDefault();
@@ -18,11 +19,28 @@ export default function Home() {
       return alert('Yayıncı şifresi hatalı! (Varsayılan: 1234)');
     }
 
-    const res = await fetch(
-      `/api/token?room=ana-oda&username=${encodeURIComponent(username)}&host=${role === 'host'}`
-    );
-    const data = await res.json();
-    setToken(data.token);
+    const serverUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL;
+    if (!serverUrl) {
+      return alert('HATA: Vercel ayarlarında NEXT_PUBLIC_LIVEKIT_URL eksik!');
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(
+        `/api/token?room=ana-oda&username=${encodeURIComponent(username)}&host=${role === 'host'}`
+      );
+      const data = await res.json();
+      
+      if (!res.ok || !data.token) {
+        alert('Sunucu Hatası: ' + (data.error || 'Token alınamadı. Vercel API Key ayarlarını kontrol edin.'));
+        setLoading(false);
+        return;
+      }
+      setToken(data.token);
+    } catch (err) {
+      alert('Bağlantı Hatası: ' + err.message);
+    }
+    setLoading(false);
   };
 
   if (!token) {
@@ -58,8 +76,8 @@ export default function Home() {
             />
           )}
 
-          <button type="submit" style={{ padding: '12px', borderRadius: '8px', border: 'none', background: '#0070f3', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}>
-            Odaya Gir
+          <button type="submit" disabled={loading} style={{ padding: '12px', borderRadius: '8px', border: 'none', background: '#0070f3', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}>
+            {loading ? 'Bağlanılıyor...' : 'Odaya Gir'}
           </button>
         </form>
       </div>
