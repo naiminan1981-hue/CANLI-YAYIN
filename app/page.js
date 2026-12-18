@@ -12,10 +12,6 @@ export default function Home() {
   const joinRoom = async (e) => {
     e.preventDefault();
     if (!username.trim()) return alert('Lütfen adınızı yazın!');
-    if (role === 'host' && password !== '1234') {
-      return alert('Yayıncı şifresi hatalı! (Varsayılan: 1234)');
-    }
-
     const serverUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL;
     if (!serverUrl) {
       return alert('HATA: Vercel ayarlarında NEXT_PUBLIC_LIVEKIT_URL eksik!');
@@ -23,21 +19,23 @@ export default function Home() {
 
     setLoading(true);
     try {
-      const res = await fetch(
-        `/api/token?room=ana-oda&username=${encodeURIComponent(username)}&host=${role === 'host'}`
-      );
+      const res = await fetch('/api/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, role, password: role === 'host' ? password : undefined }),
+        cache: 'no-store',
+      });
       const data = await res.json();
-      
       if (!res.ok || !data.token) {
-        alert('Sunucu Hatası: ' + (data.error || 'Token alınamadı.'));
-        setLoading(false);
-        return;
+        return alert(data.error || 'Giriş yapılamadı. Sayfayı yenileyip tekrar deneyin.');
       }
+      setPassword('');
       setToken(data.token);
-    } catch (err) {
-      alert('Bağlantı Hatası: ' + err.message);
+    } catch {
+      alert('Bağlantı kurulamadı. Lütfen tekrar deneyin.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   if (!token) {
@@ -47,7 +45,7 @@ export default function Home() {
           <h2 style={{ margin: 0, textAlign: 'center' }}>Canlı Yayına Katıl</h2>
           <input
             type="text"
-            placeholder="Adınız / Takma Adınız"
+            placeholder="Adınız / Takma Adınız" maxLength={64}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             style={{ padding: '12px', borderRadius: '8px', border: '1px solid #333', background: '#2a2a2a', color: '#fff' }}
@@ -63,7 +61,7 @@ export default function Home() {
           {role === 'host' && (
             <input
               type="password"
-              placeholder="Yayıncı Şifresi (Varsayılan: 1234)"
+              placeholder="Yayıncı şifresi" autoComplete="current-password" required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               style={{ padding: '12px', borderRadius: '8px', border: '1px solid #333', background: '#2a2a2a', color: '#fff' }}
@@ -86,6 +84,7 @@ export default function Home() {
         serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_URL.trim()}
         data-lk-theme="default"
         style={{ height: '100%' }}
+        onDisconnected={() => setToken('')}
         onError={(err) => {
           alert('LIVEKIT BAĞLANTI HATASI: ' + err.message);
           setToken('');
